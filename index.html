@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BMX Xtreme: Audio Flow</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Roboto:wght@400;700&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020204;
+            font-family: 'Black Ops One', cursive;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .hud {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            text-shadow: 2px 2px 0 #000;
+            color: #fff;
+            font-size: 24px;
+            letter-spacing: 1px;
+            z-index: 20;
+        }
+
+        #score-display { color: #22d3ee; text-shadow: 0 0 10px #0891b2; }
+        
+        #music-toggle {
+            pointer-events: auto;
+            cursor: pointer;
+            font-size: 16px;
+            background: rgba(0,0,0,0.5);
+            padding: 10px 20px;
+            border: 2px solid #22d3ee;
+            color: #22d3ee;
+            border-radius: 20px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+        #music-toggle:hover { background: #22d3ee; color: #000; }
+        #music-toggle.off { border-color: #64748b; color: #64748b; }
+
+        #trick-text {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 60px;
+            color: #facc15;
+            text-shadow: 4px 4px 0 #000;
+            opacity: 0;
+            pointer-events: none;
+            text-align: center;
+            white-space: nowrap;
+            letter-spacing: 2px;
+            transform: skew(-10deg);
+        }
+        
+        .pop { animation: popAnim 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        
+        @keyframes popAnim {
+            0% { transform: translateX(-50%) scale(0.5) skew(-10deg); opacity: 0; }
+            50% { transform: translateX(-50%) scale(1.2) skew(-10deg); opacity: 1; }
+            100% { transform: translateX(-50%) scale(1.0) skew(-10deg); opacity: 0; }
+        }
+
+        /* CONTROLS UI */
+        .controls-container {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            height: 150px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-sizing: border-box;
+            pointer-events: none; 
+        }
+
+        .control-group-left {
+            display: flex;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+
+        .control-group-right {
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            pointer-events: auto;
+        }
+
+        .game-btn {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-family: 'Black Ops One', cursive;
+            backdrop-filter: blur(4px);
+            transition: transform 0.05s, background 0.1s, box-shadow 0.1s;
+            user-select: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.7);
+            text-align: center;
+            line-height: 1.1;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .game-btn:active, .game-btn.active {
+            transform: scale(0.95) translateY(2px);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        /* BUTTON STYLES */
+        #btn-pedal {
+            background: linear-gradient(180deg, #0891b2, #164e63);
+            width: 130px;
+            height: 130px;
+            font-size: 24px;
+            border-color: #22d3ee;
+        }
+        #btn-pedal.active { background: #06b6d4; box-shadow: 0 0 20px #22d3ee; }
+
+        #btn-jump {
+            background: linear-gradient(180deg, #9333ea, #581c87);
+            border-color: #c084fc;
+        }
+        #btn-jump.active { background: #a855f7; box-shadow: 0 0 20px #c084fc; }
+
+        #btn-flip {
+            background: linear-gradient(180deg, #d97706, #92400e);
+            margin-bottom: 50px; /* Offset */
+            border-color: #fbbf24;
+        }
+        #btn-flip.active { background: #b45309; box-shadow: 0 0 20px #fbbf24; }
+
+        /* Screens */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(2, 2, 4, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            z-index: 30;
+        }
+
+        h1 {
+            color: #22d3ee;
+            font-size: 60px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            text-shadow: 0 0 30px #0891b2;
+            font-style: italic;
+        }
+
+        p {
+            color: #94a3b8;
+            margin: 20px 0 50px 0;
+            text-align: center;
+            font-family: 'Roboto', sans-serif;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        .main-btn {
+            background: #22d3ee;
+            border: none;
+            padding: 20px 80px;
+            color: #000;
+            font-family: 'Black Ops One', cursive;
+            font-size: 32px;
+            transform: skew(-10deg);
+            cursor: pointer;
+            box-shadow: 8px 8px 0 #0e7490;
+            text-transform: uppercase;
+            transition: all 0.1s;
+        }
+        
+        .main-btn:active { transform: skew(-10deg) translateY(4px); box-shadow: 0 0 0 #0e7490; }
+
+        .hidden { display: none !important; }
+
+        /* Slow Motion Overlay */
+        #vignette {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 40%, black 140%);
+            pointer-events: none;
+            opacity: 0.2;
+            transition: opacity 0.1s;
+        }
+        .slow-mo-active #vignette {
+            opacity: 0.7;
+            background: radial-gradient(circle, transparent 20%, rgba(250, 204, 21, 0.1) 120%);
+            box-shadow: inset 0 0 150px rgba(0,0,0,1);
+        }
+    </style>
+</head>
+<body id="body">
+
+    <canvas id="gameCanvas"></canvas>
+    <div id="vignette"></div>
+
+    <div id="ui-layer">
+        <div class="hud">
+            <div>
+                <div id="score-display">0m</div>
+                <div id="fps-display" style="font-size: 14px; color: #64748b; font-family: sans-serif;">60 FPS</div>
+            </div>
+            <div id="music-toggle">🎵 MUSIC: ON</div>
+        </div>
+        
+        <div id="trick-text">SUPERMAN!</div>
+
+        <div class="controls-container">
+            <!-- Left Side: GO -->
+            <div class="control-group-left">
+                <div id="btn-pedal" class="game-btn">GO</div>
+            </div>
+
+            <!-- Right Side: JUMP & FLIP -->
+            <div class="control-group-right">
+                <div id="btn-flip" class="game-btn">FLIP</div>
+                <div id="btn-jump" class="game-btn">JUMP</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="start-screen">
+        <h1>BMX 3D</h1>
+        <p>Rollercoaster Track. Infinite Z-Depth.<br>Ride the Neon Rail.</p>
+        <button class="main-btn" id="start-btn">RIDE</button>
+    </div>
+
+<script>
+/**
+ * MUSIC SYSTEM (Procedural Synth)
+ */
+class MusicSystem {
+    constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.tempo = 135; // Uplifting fast tempo
+        this.nextNoteTime = 0;
+        this.noteIndex = 0;
+        this.totalSteps = 0; // NEW: Track total steps for arrangement
+        this.timerID = null;
+        this.muted = false;
+        
+        // Uplifting Progression: Am - F - C - G (Arpeggiated)
+        // Frequencies in Hz
+        this.sequence = [
+            // Am (A3, C4, E4, A4)
+            220.00, 261.63, 329.63, 440.00, 
+            220.00, 261.63, 329.63, 440.00,
+            // F (F3, A3, C4, F4)
+            174.61, 220.00, 261.63, 349.23,
+            174.61, 220.00, 261.63, 349.23,
+            // C (C3, E3, G3, C4)
+            130.81, 164.81, 196.00, 261.63,
+            130.81, 164.81, 196.00, 261.63,
+            // G (G3, B3, D4, G4)
+            196.00, 246.94, 293.66, 392.00,
+            196.00, 246.94, 293.66, 392.00
+        ];
+    }
+
+    init() {
+        if (!this.ctx) {
+            window.AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+    }
+
+    toggle() {
+        this.muted = !this.muted;
+        const btn = document.getElementById('music-toggle');
+        if (this.muted) {
+            btn.innerText = "🎵 MUSIC: OFF";
+            btn.classList.add('off');
+            if(this.ctx) this.ctx.suspend();
+        } else {
+            btn.innerText = "🎵 MUSIC: ON";
+            btn.classList.remove('off');
+            if(this.ctx) this.ctx.resume();
+        }
+    }
+
+    start() {
+        this.init();
+        if (this.ctx.state === 'suspended' && !this.muted) this.ctx.resume();
+        if (this.isPlaying) return;
+        
+        this.isPlaying = true;
+        this.nextNoteTime = this.ctx.currentTime + 0.1;
+        this.scheduler();
+    }
+
+    scheduler() {
+        // Look ahead 0.1s
+        while (this.nextNoteTime < this.ctx.currentTime + 0.1) {
+            if (!this.muted) {
+                this.playStep(this.nextNoteTime);
+            }
+            this.advanceStep();
+        }
+        if (this.isPlaying) {
+            this.timerID = setTimeout(() => this.scheduler(), 25);
+        }
+    }
+
+    advanceStep() {
+        const secondsPerBeat = 60.0 / this.tempo;
+        // 16th notes = 0.25 beats
+        this.nextNoteTime += 0.25 * secondsPerBeat; 
+        
+        this.noteIndex++;
+        if (this.noteIndex >= this.sequence.length) {
+            this.noteIndex = 0;
+        }
+        this.totalSteps++; // Increment total lifetime steps
+    }
+
+    playStep(time) {
+        const step = this.noteIndex % 16; // 16 steps per bar (4/4)
+        
+        // Calculate current measure (1 measure = 16 steps)
+        const measure = Math.floor(this.totalSteps / 16);
+
+        // 1. Synth Arp (Always Active - The Core)
+        const freq = this.sequence[this.noteIndex];
+        this.playSynth(time, freq);
+
+        // 2. Bass (Adds after 8 measures)
+        if (measure >= 8 && step % 4 === 0) {
+            this.playBass(time, freq / 4); // 2 Octaves down
+        }
+
+        // 3. Kick & Snare (Adds after 16 measures)
+        if (measure >= 16) {
+            // Kick on 1, 5, 9, 13
+            if (step % 4 === 0) {
+                this.playKick(time);
+            }
+            // Snare on 5, 13
+            if (step % 8 === 4) {
+                this.playSnare(time);
+            }
+        }
+
+        // 4. Hi-hats (Adds after 24 measures for max energy)
+        if (measure >= 24 && step % 2 === 0) {
+            this.playHat(time);
+        }
+    }
+
+    playSynth(time, freq) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+        
+        // Lowpass filter to make it "synthwave"
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1500;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(time);
+        
+        // Pluck envelope
+        gain.gain.setValueAtTime(0.08, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+        
+        osc.stop(time + 0.15);
+    }
+
+    playBass(time, freq) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 600;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(time);
+        gain.gain.setValueAtTime(0.15, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.4);
+        osc.stop(time + 0.4);
+    }
+
+    playKick(time) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.frequency.setValueAtTime(150, time);
+        osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+        
+        gain.gain.setValueAtTime(0.5, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.5);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(time);
+        osc.stop(time + 0.5);
+    }
+
+    playSnare(time) {
+        // Noise buffer
+        const bufferSize = this.ctx.sampleRate * 0.1; // 0.1s
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const noiseFilter = this.ctx.createBiquadFilter();
+        noiseFilter.type = 'highpass';
+        noiseFilter.frequency.value = 1000;
+        
+        const noiseEnvelope = this.ctx.createGain();
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseEnvelope);
+        noiseEnvelope.connect(this.ctx.destination);
+        
+        noiseEnvelope.gain.setValueAtTime(0.2, time);
+        noiseEnvelope.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+        
+        noise.start(time);
+    }
+
+    playHat(time) {
+        // High freq noise or square
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 8000; // Metallic
+        
+        // Highpass
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 6000;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(time);
+        gain.gain.setValueAtTime(0.05, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+        osc.stop(time + 0.05);
+    }
+}
+
+/**
+ * ENGINE CONFIGURATION
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+let width, height;
+
+// Inputs
+const inputs = {
+    pedal: false,
+    jump: false,
+    trick: false
+};
+
+// Game State
+let gameState = 'START';
+let score = 0;
+let lastTime = 0;
+let camera = { x: 0, y: 0, z: 0, zoom: 1 };
+let particles = [];
+let timeScale = 1.0;
+let targetTimeScale = 1.0;
+const music = new MusicSystem();
+
+// Physics Constants
+const GRAVITY = 0.8;          
+const FRICTION_AIR = 0.99;   
+const FRICTION_GROUND = 0.98; 
+const MAX_SPEED = 50;
+const JUMP_FORCE = 30; 
+const ACCEL = 1.5;
+
+// Projection Constants
+const FL = 400; // Focal Length
+let PROJECTION_CENTER_X = 0;
+let PROJECTION_CENTER_Y = 0;
+
+/**
+ * MATH HELPERS
+ */
+const Vec2 = {
+    add: (v1, v2) => ({ x: v1.x + v2.x, y: v1.y + v2.y }),
+    sub: (v1, v2) => ({ x: v1.x - v2.x, y: v1.y - v2.y }),
+    rotate: (v, angle) => ({
+        x: v.x * Math.cos(angle) - v.y * Math.sin(angle),
+        y: v.x * Math.sin(angle) + v.y * Math.cos(angle)
+    })
+};
+
+function project(x, y, z) {
+    const depth = (z - camera.z) + 600;
+    
+    if (depth < 10) return { x: 0, y: 0, scale: 0, visible: false };
+    
+    const scale = FL / depth;
+    const sx = (x - camera.x) * scale + PROJECTION_CENTER_X;
+    const sy = (y - camera.y) * scale + PROJECTION_CENTER_Y;
+    
+    return { x: sx, y: sy, scale: scale, visible: true };
+}
+
+/**
+ * TERRAIN (3D TRACK)
+ */
+const terrain = {
+    points: [], // {x, y, z}
+    segmentWidth: 60,
+    
+    // State Machine for Procedural Generation
+    mode: 'CRUISE',
+    modeCounter: 0,
+    
+    // Track current absolute positions
+    currentY: 0,
+    currentZ: 0,
+    
+    // Smoothing deltas
+    dY: 0,
+    dZ: 0,
+    
+    init() {
+        this.points = [];
+        this.mode = 'CRUISE';
+        this.modeCounter = 0;
+        this.currentY = 0;
+        this.currentZ = 0;
+        this.dY = 0;
+        this.dZ = 0;
+        
+        // Start straight
+        for(let i=0; i<30; i++) this.addPoint(0, 0);
+        // Generate world
+        for(let i=0; i<150; i++) this.generateNext();
+    },
+
+    addPoint(yOffset, zOffset) {
+        const x = this.points.length * this.segmentWidth;
+        // yOffset is absolute Y from center, so we add it to center
+        const y = (height * 0.5) + yOffset; 
+        const z = zOffset;
+        this.points.push({ x, y, z });
+    },
+
+    generateNext() {
+        // STATE MACHINE FOR TRACK GENERATION
+        if (this.modeCounter <= 0) {
+            this.pickNewMode();
+        }
+        this.modeCounter--;
+
+        // Target changes per segment based on mode
+        let targetDY = 0;
+        let targetDZ = 0;
+
+        const count = this.points.length; // used for oscilations
+
+        switch (this.mode) {
+            case 'CLIMB':
+                targetDY = -70; // Go UP steep (screen Y decreases)
+                targetDZ = Math.sin(count * 0.1) * 20; // Slight weave
+                break;
+            case 'DROP':
+                targetDY = 90; // Go DOWN steep
+                targetDZ = Math.cos(count * 0.1) * 20;
+                break;
+            case 'ROLLERS':
+                targetDY = Math.sin(count * 0.6) * 120; // Fast up/down
+                targetDZ = 0;
+                break;
+            case 'SNAKE':
+                targetDY = 10; // Slight slope down
+                targetDZ = Math.sin(count * 0.08) * 300; // Big Z curves
+                break;
+            case 'CRUISE':
+            default:
+                targetDY = Math.sin(count * 0.1) * 40;
+                targetDZ = Math.cos(count * 0.05) * 80;
+                break;
+        }
+
+        // Apply Difficulty Scaling
+        const difficulty = 1 + (score / 20000);
+        if (this.mode === 'DROP' || this.mode === 'CLIMB') {
+            targetDY *= Math.min(difficulty, 1.3);
+        }
+
+        // SMOOTHING (Inertia)
+        // Move current delta towards target delta
+        this.dY += (targetDY - this.dY) * 0.1;
+        this.dZ += (targetDZ - this.dZ) * 0.05;
+
+        // Update absolute positions
+        this.currentY += this.dY;
+        this.currentZ += this.dZ;
+
+        // Safety Clamp: Don't let Y go too extreme (sky or abyss)
+        if (this.currentY < -2000 && this.mode !== 'DROP') { 
+            this.modeCounter = 0; 
+            this.mode = 'DROP'; 
+        }
+        if (this.currentY > 2000 && this.mode !== 'CLIMB') {
+            this.modeCounter = 0;
+            this.mode = 'CLIMB';
+        }
+
+        this.addPoint(this.currentY, this.currentZ);
+    },
+
+    pickNewMode() {
+        const r = Math.random();
+        // Weights for new modes
+        if (r < 0.25) {
+            this.mode = 'CLIMB';
+            this.modeCounter = 20 + Math.random() * 20; // Long climbs
+        } else if (r < 0.5) {
+            this.mode = 'DROP';
+            this.modeCounter = 20 + Math.random() * 15; // Fast drops
+        } else if (r < 0.7) {
+            this.mode = 'SNAKE';
+            this.modeCounter = 40 + Math.random() * 30; // Long curvy sections
+        } else if (r < 0.85) {
+            this.mode = 'ROLLERS';
+            this.modeCounter = 25 + Math.random() * 15;
+        } else {
+            this.mode = 'CRUISE';
+            this.modeCounter = 30 + Math.random() * 30;
+        }
+    },
+
+    getPointAt(x) {
+        const index = Math.floor(x / this.segmentWidth);
+        if (index < 0) return this.points[0];
+        if (index >= this.points.length - 1) return this.points[this.points.length-1];
+        
+        const p1 = this.points[index];
+        const p2 = this.points[index + 1];
+        const t = (x - p1.x) / this.segmentWidth;
+        
+        return {
+            x: x, 
+            y: p1.y + (p2.y - p1.y) * t,
+            z: p1.z + (p2.z - p1.z) * t
+        };
+    },
+    
+    getNormal(x) {
+        const p1 = this.getPointAt(x);
+        const p2 = this.getPointAt(x + 10);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        return { x: dy/len, y: -dx/len }; 
+    }
+};
+
+/**
+ * RIGID BIKE CLASS
+ */
+class RigidBike {
+    constructor(x, y) {
+        this.pos = { x: x, y: y }; 
+        this.vel = { x: 0, y: 0 };
+        this.angle = 0;
+        this.angularVel = 0;
+        
+        this.wheelRadius = 24;
+        this.rearOffset = { x: -40, y: 30 };
+        this.frontOffset = { x: 40, y: 30 };
+        
+        // Render vars
+        this.z = 0;
+        this.renderScale = 1;
+
+        // Suspension
+        this.suspensionMax = 45;
+        this.springStrength = 0.15;
+        this.damping = 0.5;
+
+        this.trickActive = false;
+        this.trickTimer = 0;
+        this.currentTrick = 0;
+        this.pedalAngle = 0;
+
+        this.grounded = false;
+        this.jumpTimer = 0;
+    }
+
+    update() {
+        // Update 3D Z position for rendering
+        const trackPoint = terrain.getPointAt(this.pos.x);
+        this.z = trackPoint.z;
+
+        // Physics Integration
+        this.vel.y += GRAVITY * timeScale;
+        const f = this.grounded ? FRICTION_GROUND : FRICTION_AIR;
+        this.vel.x *= f;
+        
+        this.pos.x += this.vel.x * timeScale;
+        this.pos.y += this.vel.y * timeScale;
+        
+        this.angle += this.angularVel * timeScale;
+        this.angularVel *= 0.90; 
+
+        // CRITICAL: Check grounded state BEFORE applying snap
+        this.checkGroundedState();
+
+        if (this.grounded && this.jumpTimer === 0) {
+            this.snapToRail();
+        } else {
+            this.airControl();
+        }
+
+        this.handleInput();
+
+        if (this.trickActive) {
+            this.trickTimer += 0.1 * timeScale;
+        } else {
+            this.trickTimer = Math.max(0, this.trickTimer - 0.1 * timeScale);
+        }
+
+        if (inputs.pedal && this.grounded) {
+            this.pedalAngle += (this.vel.x * 0.05) * timeScale;
+        }
+        
+        if (this.jumpTimer > 0) this.jumpTimer--;
+    }
+
+    checkGroundedState() {
+        const trackPoint = terrain.getPointAt(this.pos.x);
+        const dist = trackPoint.y - this.pos.y;
+        
+        // SUPER STICKY THRESHOLD
+        // Increased threshold to catch the bike even if it falls slightly behind physics steps
+        const threshold = 120; 
+
+        // Removed velocity checks. If you are close, you are grounded.
+        // Unless you are actively jumping (jumpTimer > 0).
+        if (dist < threshold && this.jumpTimer === 0) {
+            this.grounded = true;
+        } else {
+            this.grounded = false;
+        }
+    }
+
+    snapToRail() {
+        const trackPoint = terrain.getPointAt(this.pos.x);
+        const targetY = trackPoint.y - 40; // Ride height
+        
+        // 1. HARD POSITION LOCK (No Lerp)
+        // Instantly teleport Y to the track. No drifting allowed.
+        this.pos.y = targetY; 
+        
+        const normal = terrain.getNormal(this.pos.x);
+        const tangent = { x: -normal.y, y: normal.x };
+        
+        // 2. VELOCITY PROJECTION
+        // Ensure velocity vector slides perfectly along the rail
+        const speed = this.vel.x * tangent.x + this.vel.y * tangent.y;
+        
+        this.vel.x = tangent.x * speed;
+        this.vel.y = tangent.y * speed;
+        
+        // 3. ANGLE LOCK (No Lerp)
+        // Instantly align bike rotation to the slope
+        const targetAngle = Math.atan2(normal.y, normal.x) + Math.PI/2;
+        this.angle = targetAngle; 
+        this.angularVel = 0; // Kill spin
+    }
+
+    airControl() {
+        const trackPoint = terrain.getPointAt(this.pos.x);
+        const distToGround = trackPoint.y - this.pos.y;
+        
+        if (distToGround < 250 && this.vel.y > 0 && !inputs.trick) {
+            const normal = terrain.getNormal(this.pos.x + this.vel.x * 12);
+            const targetAngle = Math.atan2(normal.y, normal.x) + Math.PI/2; 
+            
+            let diff = targetAngle - this.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            
+            const strength = Math.min(1.0, (250 - distToGround) / 200);
+            this.angle += diff * 0.25 * strength * timeScale;
+            this.angularVel *= (1.0 - (0.7 * strength)); 
+        }
+    }
+
+    handleInput() {
+        if (inputs.pedal) {
+            if (this.grounded) {
+                if (this.vel.x < MAX_SPEED) {
+                    this.vel.x += ACCEL * timeScale;
+                }
+            } else {
+                this.angularVel -= 0.005 * timeScale;
+            }
+        }
+
+        if (inputs.jump && this.grounded && this.jumpTimer === 0) {
+            const normal = terrain.getNormal(this.pos.x);
+            this.vel.x += normal.x * JUMP_FORCE * 0.5;
+            this.vel.y += normal.y * JUMP_FORCE; 
+            this.jumpTimer = 20; 
+            this.grounded = false;
+        }
+
+        if (inputs.trick && !this.grounded) {
+            this.angularVel += 0.03 * timeScale; 
+            targetTimeScale = 0.3; 
+            if (!this.trickActive) {
+                this.trickActive = true;
+                this.currentTrick = Math.floor(Math.random() * 2) + 1; 
+                const names = ["SUPERMAN", "NO HANDER"];
+                showTrickText(names[this.currentTrick - 1]);
+            }
+        } else {
+            targetTimeScale = 1.0;
+            this.trickActive = false;
+        }
+    }
+
+    draw(ctx) {
+        // Project Bike to Screen Space
+        const p = project(this.pos.x, this.pos.y, this.z);
+        if (!p.visible) return;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.scale, p.scale); // 3D Scale
+        ctx.rotate(this.angle);
+
+        // --- BIKE FRAME (Grey) ---
+        ctx.strokeStyle = '#64748b'; // Slate Grey to match wheels
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.shadowBlur = 0; // Remove glow for the mechanical parts
+        
+        ctx.beginPath();
+        // Main Triangle
+        ctx.moveTo(-25, -30); ctx.lineTo(10, 20); ctx.lineTo(40, -35); ctx.lineTo(-25, -30);
+        ctx.stroke();
+
+        // Rear Triangle & Fork (Darker Grey)
+        ctx.strokeStyle = '#475569'; 
+        ctx.beginPath(); ctx.moveTo(-25, -30); ctx.lineTo(this.rearOffset.x, this.rearOffset.y); ctx.lineTo(10, 20); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(40, -35); ctx.lineTo(this.frontOffset.x, this.frontOffset.y); ctx.stroke();
+
+        this.drawRider(ctx);
+        ctx.restore();
+
+        // Wheels need to be drawn at projected positions of hubs + rotation
+        this.drawWheel(ctx, this.rearOffset);
+        this.drawWheel(ctx, this.frontOffset);
+    }
+
+    drawRider(ctx) {
+        // --- RIDER (Gradient) ---
+        const riderGrad = ctx.createLinearGradient(-20, -70, 20, 20);
+        riderGrad.addColorStop(0, '#fef08a'); // Highlight top
+        riderGrad.addColorStop(1, '#c2410c'); // Deep Orange bottom
+
+        ctx.strokeStyle = riderGrad;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.shadowColor = '#fb923c';
+        ctx.shadowBlur = 10;
+
+        const headPos = {x: 5, y: -65};
+        const shoulderPos = {x: 10, y: -50};
+        const hipPos = {x: -20, y: -35};
+        const handPos = {x: 40, y: -35}; 
+        const pedalLocal = { x: 10 + Math.cos(this.pedalAngle)*10, y: 20 + Math.sin(this.pedalAngle)*10 };
+
+        let currentHandPos = handPos;
+        let currentHipPos = hipPos;
+
+        if (this.trickActive) {
+            const t = Math.min(1, this.trickTimer); 
+            if (this.currentTrick === 1) { 
+                currentHipPos = { x: -60 * t + hipPos.x * (1-t), y: -50 * t + hipPos.y * (1-t) };
+                pedalLocal.x = currentHipPos.x - 30; pedalLocal.y = currentHipPos.y + 10;
+            } else if (this.currentTrick === 2) { 
+                currentHandPos = { x: handPos.x - 20 * t, y: handPos.y - 40 * t };
+            }
+        }
+
+        ctx.beginPath(); ctx.moveTo(currentHipPos.x, currentHipPos.y); ctx.lineTo(pedalLocal.x, pedalLocal.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(currentHipPos.x, currentHipPos.y); ctx.lineTo(shoulderPos.x, shoulderPos.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(shoulderPos.x, shoulderPos.y); ctx.lineTo(currentHandPos.x, currentHandPos.y); ctx.stroke();
+
+        ctx.shadowBlur = 0;
+
+        // Head
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(headPos.x, headPos.y, 14, 0, Math.PI*2); ctx.fill();
+        // Visor (Bright Sun Reflection)
+        ctx.fillStyle = '#fde047'; 
+        ctx.fillRect(headPos.x + 5, headPos.y - 5, 10, 6);
+    }
+
+    drawWheel(ctx, offset) {
+        // Need to project the wheel hub separately
+        const rotOffset = Vec2.rotate(offset, this.angle);
+        const worldPos = Vec2.add(this.pos, rotOffset);
+        
+        const p = project(worldPos.x, worldPos.y, this.z);
+        if (!p.visible) return;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.scale, p.scale);
+        const rotation = (this.pos.x / this.wheelRadius);
+        ctx.rotate(rotation);
+
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#333';
+        ctx.fillStyle = '#111';
+        
+        ctx.beginPath(); ctx.arc(0, 0, this.wheelRadius, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#666'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for(let i=0; i<3; i++) {
+            ctx.moveTo(0, -this.wheelRadius + 4); ctx.lineTo(0, this.wheelRadius - 4); ctx.rotate(Math.PI / 3);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+/**
+ * VISUAL EFFECTS & RENDERING
+ */
+function createParticles(x, y, count, color) {
+    // 3D particles would be complex, keep 2D for simplicity overlay
+}
+
+function updateParticles() {}
+function drawParticles(ctx) {}
+
+function showTrickText(textStr) {
+    const text = document.getElementById('trick-text');
+    text.innerText = textStr;
+    text.classList.remove('pop');
+    void text.offsetWidth; 
+    text.classList.add('pop');
+    score += 1000; 
+}
+
+function drawBackground(ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(1, '#334155');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Sun
+    ctx.save();
+    ctx.translate(width * 0.8, height * 0.2);
+    const sunGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 60);
+    sunGrad.addColorStop(0, '#fde047');
+    sunGrad.addColorStop(0.5, '#facc15');
+    sunGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 60, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Mountains (Parallax)
+    ctx.save();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    // Parallax factor
+    const mountainParallax = (camera.x || 0) * 0.05; 
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 10) {
+        const worldX = x + mountainParallax;
+        const h = Math.sin(worldX * 0.005) * 100 + Math.sin(worldX * 0.01) * 50 + 100;
+        ctx.lineTo(x, height - h);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Trees (Parallax)
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    const treeParallax = (camera.x || 0) * 0.15;
+    const spacing = 100;
+    // Calculate start offset
+    const startX = Math.floor(treeParallax / spacing) * spacing;
+    
+    for (let x = startX; x < startX + width + spacing; x += spacing) {
+        // Draw position on screen
+        const screenX = x - treeParallax;
+        const treeH = 60 + Math.sin(x) * 20; 
+        const groundY = height; 
+
+        if (screenX > -50 && screenX < width + 50) {
+            ctx.beginPath();
+            ctx.moveTo(screenX, groundY);
+            ctx.lineTo(screenX + 20, groundY); 
+            ctx.lineTo(screenX + 10, groundY - treeH); 
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+
+    // Speed Lines
+    if (bike && Math.abs(bike.vel.x) > 20) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for(let i=0; i<8; i++) {
+            const y = Math.random() * height;
+            const x = Math.random() * width;
+            ctx.moveTo(x, y); ctx.lineTo(x + 100, y);
+        }
+        ctx.stroke();
+    }
+}
+
+function drawTerrain(ctx) {
+    // Draw the 3D Track Ribbon
+    
+    // Determine visible range
+    // We iterate points based on bike position
+    // FIX: Fallback if bike is undefined (Start Screen)
+    const currentX = (bike && bike.pos) ? bike.pos.x : 0;
+    
+    const bikeIndex = Math.floor(currentX / terrain.segmentWidth);
+    
+    // INCREASED DRAW DISTANCE TO COVER SCREEN EDGES
+    const drawDistance = 60; // How far ahead to draw
+    const lookBack = 60;     // How far behind to draw (Prevents line disappearing on left)
+    
+    const start = Math.max(0, bikeIndex - lookBack);
+    const end = Math.min(terrain.points.length - 1, bikeIndex + drawDistance);
+
+    for (let i = start; i < end; i++) {
+        const p1 = terrain.points[i];
+        const p2 = terrain.points[i+1];
+
+        // Project both points
+        const proj1 = project(p1.x, p1.y, p1.z);
+        const proj2 = project(p2.x, p2.y, p2.z);
+
+        if (!proj1.visible || !proj2.visible) continue;
+
+        // Single Neon Line
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 8 * proj1.scale; // Thicker single line
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 15;
+
+        ctx.beginPath();
+        ctx.moveTo(proj1.x, proj1.y);
+        ctx.lineTo(proj2.x, proj2.y);
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+    }
+}
+
+/**
+ * MAIN LOOP
+ */
+let bike;
+
+function initGame() {
+    PROJECTION_CENTER_X = width / 2;
+    PROJECTION_CENTER_Y = height / 2;
+    
+    terrain.init();
+    
+    // --- STABILITY FIX: Calculate precise start coordinates ---
+    const startX = 100; 
+    const trackP = terrain.getPointAt(startX);
+    
+    // Initialize bike EXACTLY on the rail (avoiding the "drop" glitch)
+    // The -40 aligns the bike center with the ride height above the rail
+    bike = new RigidBike(startX, trackP.y - 40); 
+    
+    // --- PHYSICS BUFFER: Pre-warm the simulation ---
+    // Run 60 frames of logic instantly to let the bike angle align with the slope
+    // and settle the suspension before the user sees anything.
+    bike.grounded = true; // Force grounded state init
+    for(let i=0; i<60; i++) {
+        bike.snapToRail(); // Force alignment math
+        bike.update();     // Step physics
+        
+        // Keep velocity zero during warm-up so it doesn't drive away
+        bike.vel.x = 0;
+        bike.vel.y = 0;
+    }
+
+    camera.x = 0;
+    score = 0;
+    particles = [];
+    timeScale = 1.0;
+    
+    // Force camera to snap to bike immediately after warm-up
+    const targetX = bike.pos.x + width * 0.1;
+    const targetY = bike.pos.y;
+    camera.x = targetX;
+    camera.y = targetY;
+    
+    document.getElementById('score-display').innerText = '0m';
+}
+
+function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+    PROJECTION_CENTER_X = width / 2;
+    PROJECTION_CENTER_Y = height / 2;
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+function update() {
+    timeScale += (targetTimeScale - timeScale) * 0.1; // Smoother time transition
+    
+    if (targetTimeScale < 1.0) {
+        document.body.classList.add('slow-mo-active');
+    } else {
+        document.body.classList.remove('slow-mo-active');
+    }
+
+    if (gameState === 'PLAY') {
+        bike.update();
+
+        // Generate infinite terrain
+        if (bike.pos.x > (terrain.points.length - 50) * terrain.segmentWidth) {
+            for(let i=0; i<10; i++) terrain.generateNext();
+        }
+
+        // --- CINEMATIC CAMERA LOGIC ---
+        
+        // 1. Look Ahead (Predictive Tracking for X/Y)
+        const lookAheadX = bike.vel.x * 15;
+        const lookAheadY = bike.vel.y * 10;
+        
+        const targetX = bike.pos.x + lookAheadX + width * 0.1; 
+        const targetY = bike.pos.y + lookAheadY;
+
+        // 2. Smooth Damping (X/Y)
+        camera.x += (targetX - camera.x) * 0.05; 
+        camera.y += (targetY - camera.y) * 0.05;
+        
+        // 3. Z-Depth Logic (FIXED FOR VISIBILITY)
+        // Instead of looking ahead (which causes clipping on turns), track the bike's current Z
+        const currentBikeZ = terrain.getPointAt(bike.pos.x).z;
+        
+        // Lerp faster on Z to prevent lag clipping
+        camera.z += (currentBikeZ - camera.z) * 0.1;
+
+        // SAFETY TETHER: Hard clamp to ensure bike stays in projection frustum
+        // Depth = (bike.z - camera.z) + 600. We need Depth > 50 to see it.
+        // So: bike.z - camera.z > -550  =>  camera.z < bike.z + 550
+        if (camera.z > currentBikeZ + 500) {
+            camera.z = currentBikeZ + 500;
+        }
+        // Also prevent camera from lagging too far behind (bike gets too small)
+        if (camera.z < currentBikeZ - 500) {
+            camera.z = currentBikeZ - 500;
+        }
+
+        // 4. Ease-In-Ease-Out Zoom based on Speed
+        const speed = Math.abs(bike.vel.x);
+        const ratio = Math.min(1, speed / MAX_SPEED);
+        
+        const ease = ratio < 0.5 ? 2 * ratio * ratio : -1 + (4 - 2 * ratio) * ratio;
+        
+        const zoomMin = 0.45;
+        const zoomMax = 0.75;
+        const targetZoom = zoomMax - (ease * (zoomMax - zoomMin));
+        
+        camera.zoom += (targetZoom - camera.zoom) * 0.02; 
+
+        if (!bike.trickActive) {
+            score = Math.max(score, Math.floor(bike.pos.x / 10));
+        }
+        document.getElementById('score-display').innerText = score + 'm';
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    // DRAW BACKGROUND BEFORE TRANSFORM
+    drawBackground(ctx);
+
+    ctx.save();
+    // 2D Camera Zoom (Applied to everything rendered)
+    // We adjust pivot to center so zoom feels natural
+    ctx.translate(width/2, height/2);
+    ctx.scale(camera.zoom, camera.zoom);
+    ctx.translate(-width/2, -height/2);
+
+    drawTerrain(ctx); // Drawn first = behind
+    if(bike) bike.draw(ctx); // Drawn last = in front
+
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+}
+
+function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    update();
+    draw();
+    lastTime = timestamp;
+}
+
+/**
+ * INPUT HANDLING
+ */
+function setGameStart() {
+    gameState = 'PLAY';
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('ui-layer').classList.remove('hidden');
+    music.start(); // Start music on interaction
+}
+
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') inputs.trick = true;
+    if (e.code === 'ArrowRight') inputs.pedal = true;
+    if (e.code === 'ArrowUp') inputs.jump = true;
+    if (e.code === 'Enter' && gameState !== 'PLAY') setGameStart();
+});
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') inputs.trick = false;
+    if (e.code === 'ArrowRight') inputs.pedal = false;
+    if (e.code === 'ArrowUp') inputs.jump = false;
+});
+
+document.getElementById('start-btn').addEventListener('click', setGameStart);
+document.getElementById('music-toggle').addEventListener('click', () => music.toggle());
+
+const btnPedal = document.getElementById('btn-pedal');
+const btnJump = document.getElementById('btn-jump');
+const btnFlip = document.getElementById('btn-flip');
+
+function assignBtn(elem, inputKey) {
+    const start = (e) => {
+        e.preventDefault();
+        inputs[inputKey] = true;
+        elem.classList.add('active');
+    };
+    const end = (e) => {
+        e.preventDefault();
+        inputs[inputKey] = false;
+        elem.classList.remove('active');
+    };
+    elem.addEventListener('touchstart', start, {passive: false});
+    elem.addEventListener('mousedown', start);
+    elem.addEventListener('touchend', end);
+    elem.addEventListener('mouseup', end);
+    elem.addEventListener('mouseleave', end);
+}
+
+assignBtn(btnPedal, 'pedal');
+assignBtn(btnJump, 'jump');
+assignBtn(btnFlip, 'trick');
+
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+// Init
+resize();
+terrain.init();
+bike = new RigidBike(100, 0);
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
