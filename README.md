@@ -1,20 +1,2 @@
-# BMX Xtreme 3D
-
-**Status:** original browser BMX racing game  
-**Creator:** Joe Nasr  
-**Creator identity:** https://joe-nasr-signals.vercel.app/v2/
-
-BMX Xtreme 3D is a browser racing game built around high speed BMX movement, procedural track generation, jumps and arcade physics.
-
-## Gameplay
-
-- accelerate along generated 3D tracks
-- jump and perform flips
-- navigate climbs, drops, rollers and curves
-- desktop keyboard and mobile touch controls
-
-## Technology
-
-HTML, JavaScript and Three.js/WebGL. The game runs directly in the browser without a build step.
-
-Existing branches and historical files are retained as development history.
+BMX Xtreme 3D - WebGL EditionA high-speed, physics-based 3D BMX racing game built with vanilla JavaScript and Three.js. Experience infinite procedural tracks, neon aesthetics, and smooth arcade controls directly in your browser.🎮 Play Online[Link to your GitHub Pages or Live Demo Here]✨ FeaturesTrue 3D Engine: Powered by Three.js for real-time 3D rendering.Procedural Generation: Infinite track variety with climbs, drops, rollers, and winding curves."Magnetic Rail" Physics: Custom physics engine ensures the bike sticks to the track for high-speed flow while allowing manual jumps.Cinematic Camera: Dynamic camera system with predictive tracking, speed-based zoom, and Z-depth stabilization.Neon Aesthetics: Glowing retro-future visuals with dynamic lighting and shadows.Responsive: Works on desktop (Keyboard) and mobile (Touch).🕹️ ControlsActionDesktop (Keyboard)Mobile (Touch)AccelerateRight ArrowTouch Left Side of ScreenJumpUp ArrowTouch JUMP ButtonTrick / FlipSpacebarTouch FLIP Button🛠️ Technology StackHTML5 / CSS3JavaScript (ES6+)Three.js (WebGL Library)No Build Steps Required: Runs directly in the browser.🚀 How to Run LocallyClone the repository:git clone [https://github.com/yourusername/bmx-xtreme-3d.git](https://github.com/yourusername/bmx-xtreme-3d.git)
+Open index.html in your web browser.Note: For the best experience, use a local server (like VS Code Live Server) to ensure textures and scripts load correctly without CORS issues.📝 LicenseThis project is open source and available under the MIT License.
